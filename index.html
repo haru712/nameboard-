@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ネームボード最終版（消しゴム付き）</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    #pages { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 10px; }
+    .page-container { display: flex; flex-direction: column; align-items: center; }
+    canvas { border: 1px solid #333; background: #fff; touch-action: none; cursor: crosshair; }
+    button { margin: 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>ネームボード最終版（消しゴム付き）</h1>
+  <button onclick="addPage()">ページ追加</button>
+  <button onclick="saveAll()">PNG一括保存（PC向け）</button>
+  <div id="pages"></div>
+
+  <script>
+    let mode = "draw"; // "draw"または"erase"
+
+    function toggleMode(btn) {
+      if (mode === "draw") {
+        mode = "erase";
+        btn.textContent = "描くモードに切替";
+      } else {
+        mode = "draw";
+        btn.textContent = "消すモードに切替";
+      }
+    }
+
+    function addPage() {
+      const container = document.createElement("div");
+      container.className = "page-container";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 724;
+      canvas.height = 1024;
+      const ctx = canvas.getContext("2d");
+
+      // 背景を白で塗る
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#000";
+
+      let drawing = false;
+
+      canvas.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        drawing = true;
+        ctx.beginPath();
+        ctx.moveTo(e.offsetX, e.offsetY);
+      });
+
+      canvas.addEventListener("pointermove", e => {
+        if (!drawing) return;
+        e.preventDefault();
+
+        if (mode === "erase") {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = 20; // 消しゴムの太さ
+        } else {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#000";
+        }
+
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      });
+
+      canvas.addEventListener("pointerup", () => drawing = false);
+      canvas.addEventListener("pointerleave", () => drawing = false);
+
+      // ページ削除ボタン
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "削除";
+      deleteBtn.onclick = () => container.remove();
+
+      // ページ保存ボタン
+      const saveBtn = document.createElement("button");
+      saveBtn.textContent = "保存";
+      saveBtn.onclick = () => {
+        const link = document.createElement("a");
+        link.download = `page.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      };
+
+      // 消しゴム切替ボタン
+      const eraseBtn = document.createElement("button");
+      eraseBtn.textContent = "消すモードに切替";
+      eraseBtn.onclick = () => toggleMode(eraseBtn);
+
+      container.appendChild(canvas);
+      container.appendChild(eraseBtn);
+      container.appendChild(deleteBtn);
+      container.appendChild(saveBtn);
+
+      document.getElementById("pages").appendChild(container);
+    }
+
+    function saveAll() {
+      const pages = document.querySelectorAll("canvas");
+      pages.forEach((canvas, i) => {
+        const link = document.createElement("a");
+        link.download = `page_${i + 1}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>
